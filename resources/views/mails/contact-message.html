@@ -1,0 +1,15 @@
+{{template "mail::layout" .}}
+
+{{define "content"}}
+    <h1>Pesan baru dari website</h1>
+
+    <p><strong>Nama:</strong> {{.Sender.Name}}</p>
+    <p><strong>Email:</strong> {{.Sender.Email}}</p>
+
+    {{with .Sender.Subject}}
+        <p><strong>Subjek:</strong> {{.}}</p>
+    {{end}}
+
+    <p><strong>Pesan:</strong></p>
+    <p>{{.Sender.Message}}</p>
+{{end}}

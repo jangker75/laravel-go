@@ -1,11 +1,14 @@
 package bootstrap
 
 import (
+	"context"
+
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/db/postgres"
+	"go.laravel.com/head"
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
@@ -39,6 +42,13 @@ func Options() laravel.Options {
 		},
 		Views: resources.Views,
 
+		Head: head.Config{
+			Defaults: head.Head{
+				Description: "Profil perusahaan, layanan, dan kabar terbaru.",
+				Type:        "website",
+			},
+		},
+
 		Drivers:    []db.Driver{postgres.Driver},
 		Migrations: migrations.All,
 		Schema:     schema.Dumps,
@@ -57,5 +67,18 @@ func share(r *web.Request) (inertia.Props, error) {
 	return inertia.Props{
 		"name":   config.From(r).App.Name,
 		"status": r.Session().Get("status"),
+		"auth.user": inertia.Lazy(func(context.Context) (any, error) {
+			user := models.CurrentUser(r)
+			if user == nil {
+				return nil, nil
+			}
+
+			return inertia.Props{
+				"id":      user.ID,
+				"name":    user.Name,
+				"email":   user.Email,
+				"isAdmin": user.IsAdmin,
+			}, nil
+		}),
 	}, nil
 }
