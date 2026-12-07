@@ -1,87 +1,144 @@
 import { Link } from '@inertiajs/react';
+import { ArrowRight, Mail, MapPin, Phone } from 'lucide-react';
 
+import PageHero from '@/components/site/PageHero';
+import PostCard from '@/components/site/PostCard';
+import type { PostSummary } from '@/components/site/PostCard';
+import SectionHeading from '@/components/site/SectionHeading';
 import PublicLayout from '@/layouts/PublicLayout';
 import type { SiteSettings } from '@/layouts/PublicLayout';
 
-interface Post {
-    id: number;
-    header: string;
-    slug: string;
-    excerpt: string | null;
-    publisher: string;
-    published_at: string | null;
-}
-
 interface Props {
     settings: SiteSettings;
-    posts: Post[];
+    posts: PostSummary[];
 }
 
+const buttonPrimary =
+    'inline-flex items-center gap-1.5 rounded-md bg-brand px-5 py-2.5 text-sm font-medium text-white transition hover:bg-brand-strong';
+const buttonOutline =
+    'inline-flex items-center gap-1.5 rounded-md border border-zinc-300 bg-white px-5 py-2.5 text-sm font-medium text-brand-strong transition hover:border-brand hover:text-brand';
+
 export default function Home({ settings, posts }: Props) {
+    const hasContact =
+        settings.address_company || settings.phone_company || settings.email_company || settings.maps_url;
+
     return (
         <PublicLayout settings={settings}>
-            <section className="border-b border-zinc-200 bg-zinc-50">
-                <div className="mx-auto max-w-5xl px-6 py-20">
-                    <p className="text-sm font-medium tracking-wide text-zinc-500 uppercase">{settings.tagline}</p>
-                    <h1 className="mt-3 max-w-2xl text-4xl font-semibold tracking-tight text-zinc-900 sm:text-5xl">
-                        {settings.hero_heading ?? settings.site_title}
-                    </h1>
-                    <p className="mt-4 max-w-xl text-zinc-600">{settings.hero_subheading}</p>
-
-                    <div className="mt-8 flex gap-3">
-                        <Link
-                            href="/contact"
-                            className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-zinc-700"
-                        >
+            <PageHero
+                breadcrumbs={[{ label: 'Beranda' }]}
+                eyebrow={settings.tagline}
+                title={settings.hero_heading ?? settings.site_title ?? 'Company Profile'}
+                description={settings.hero_subheading}
+                image={settings.hero_image}
+                actions={
+                    <>
+                        <Link href="/contact" className={buttonPrimary}>
                             Hubungi kami
+                            <ArrowRight className="size-4" aria-hidden />
                         </Link>
-                        <Link
-                            href="/posts"
-                            className="rounded-md border border-zinc-300 bg-white px-4 py-2 text-sm font-medium transition hover:bg-zinc-100"
-                        >
+                        <Link href="/posts" className={buttonOutline}>
                             Baca artikel
                         </Link>
+                    </>
+                }
+            />
+
+            <section className="mx-auto grid max-w-6xl gap-12 px-6 py-20 lg:grid-cols-[1.5fr_1fr]">
+                <div>
+                    <SectionHeading eyebrow="Tentang kami" title={settings.profile_heading ?? 'Profil perusahaan'} />
+                    <div className="mt-6 max-w-2xl leading-relaxed whitespace-pre-line text-zinc-600">
+                        {settings.profile_text}
                     </div>
                 </div>
-            </section>
 
-            <section className="mx-auto max-w-5xl px-6 py-16">
-                <h2 className="text-2xl font-semibold tracking-tight text-zinc-900">{settings.profile_heading}</h2>
-                <div className="mt-4 max-w-3xl whitespace-pre-line text-zinc-700">{settings.profile_text}</div>
+                {hasContact && (
+                    <aside className="h-fit rounded-sm border border-zinc-200 bg-paper p-8">
+                        <h2 className="text-sm font-semibold tracking-[0.18em] text-zinc-500 uppercase">Sekilas</h2>
+
+                        <ul className="mt-6 space-y-5 text-sm text-zinc-700">
+                            {settings.address_company && (
+                                <li className="flex gap-3">
+                                    <MapPin className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />
+                                    <span className="whitespace-pre-line">{settings.address_company}</span>
+                                </li>
+                            )}
+                            {settings.phone_company && (
+                                <li className="flex gap-3">
+                                    <Phone className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />
+                                    <a href={`tel:${settings.phone_company}`} className="transition hover:text-brand">
+                                        {settings.phone_company}
+                                    </a>
+                                </li>
+                            )}
+                            {settings.email_company && (
+                                <li className="flex gap-3">
+                                    <Mail className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />
+                                    <a
+                                        href={`mailto:${settings.email_company}`}
+                                        className="transition hover:text-brand"
+                                    >
+                                        {settings.email_company}
+                                    </a>
+                                </li>
+                            )}
+                        </ul>
+
+                        <Link
+                            href="/contact"
+                            className="mt-7 inline-flex items-center gap-1.5 text-sm font-medium text-brand transition hover:gap-2.5"
+                        >
+                            Lihat halaman kontak
+                            <ArrowRight className="size-4" aria-hidden />
+                        </Link>
+                    </aside>
+                )}
             </section>
 
             {posts.length > 0 && (
-                <section className="mx-auto max-w-5xl px-6 pb-16">
-                    <div className="flex items-end justify-between">
-                        <h2 className="text-2xl font-semibold tracking-tight text-zinc-900">Artikel terbaru</h2>
-                        <Link href="/posts" className="text-sm text-zinc-600 transition hover:text-zinc-900">
-                            Lihat semua
-                        </Link>
-                    </div>
+                <section className="border-t border-zinc-200 bg-paper">
+                    <div className="mx-auto max-w-6xl px-6 py-20">
+                        <SectionHeading
+                            eyebrow="Artikel"
+                            title="Kabar terbaru"
+                            align="center"
+                            action={
+                                <Link
+                                    href="/posts"
+                                    className="inline-flex items-center gap-1.5 text-sm font-medium text-brand transition hover:gap-2.5"
+                                >
+                                    Lihat semua artikel
+                                    <ArrowRight className="size-4" aria-hidden />
+                                </Link>
+                            }
+                        />
 
-                    <div className="mt-6 grid gap-4 sm:grid-cols-3">
-                        {posts.map((post) => (
-                            <Link
-                                key={post.id}
-                                href={`/posts/${post.slug}`}
-                                className="rounded-xl border border-zinc-200 p-5 transition hover:border-zinc-400"
-                            >
-                                <p className="text-xs text-zinc-500">{formatDate(post.published_at)}</p>
-                                <h3 className="mt-2 font-semibold text-zinc-900">{post.header}</h3>
-                                <p className="mt-2 line-clamp-3 text-sm text-zinc-600">{post.excerpt}</p>
-                            </Link>
-                        ))}
+                        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                            {posts.map((post) => (
+                                <PostCard key={post.id} post={post} />
+                            ))}
+                        </div>
                     </div>
                 </section>
             )}
+
+            <section className="bg-brand">
+                <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6 px-6 py-14">
+                    <div>
+                        <p className="text-xs font-semibold tracking-[0.22em] text-gold uppercase">Mari bekerja sama</p>
+                        <h2 className="mt-2 text-2xl font-semibold tracking-tight text-white md:text-3xl">
+                            Punya pertanyaan atau ingin menjajaki kerja sama?
+                        </h2>
+                    </div>
+
+                    <Link
+                        href="/contact"
+                        className="inline-flex items-center gap-1.5 rounded-md bg-gold px-5 py-2.5 text-sm font-semibold text-brand-strong transition hover:bg-gold-soft"
+                    >
+                        Kirim pesan
+                        <ArrowRight className="size-4" aria-hidden />
+                    </Link>
+                </div>
+            </section>
         </PublicLayout>
     );
-}
-
-export function formatDate(value: string | null): string {
-    if (!value) {
-        return '';
-    }
-
-    return new Date(value).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
 }

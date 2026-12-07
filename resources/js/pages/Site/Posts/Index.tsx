@@ -1,60 +1,53 @@
 import { Link } from '@inertiajs/react';
+import { ArrowLeft } from 'lucide-react';
 
 import Pagination from '@/components/Pagination';
-import type { Paginator } from '@/lib/pagination';
+import PageHero from '@/components/site/PageHero';
+import PostCard from '@/components/site/PostCard';
+import type { PostSummary } from '@/components/site/PostCard';
 import PublicLayout from '@/layouts/PublicLayout';
 import type { SiteSettings } from '@/layouts/PublicLayout';
-
-interface Post {
-    id: number;
-    header: string;
-    slug: string;
-    excerpt: string | null;
-    publisher: string;
-    published_at: string | null;
-}
+import type { Paginator } from '@/lib/pagination';
 
 interface Props {
     settings: SiteSettings;
-    posts: Paginator<Post>;
+    posts: Paginator<PostSummary>;
 }
 
 export default function PostsIndex({ settings, posts }: Props) {
     return (
         <PublicLayout settings={settings}>
-            <div className="mx-auto max-w-3xl px-6 py-16">
-                <h1 className="text-3xl font-semibold tracking-tight text-zinc-900">Artikel</h1>
+            <PageHero
+                breadcrumbs={[{ label: 'Beranda', href: '/' }, { label: 'Artikel' }]}
+                eyebrow="Publikasi"
+                title="Artikel"
+                description={settings.meta_description}
+                image={settings.hero_image}
+            />
 
+            <div className="mx-auto max-w-6xl px-6 py-16">
                 {posts.data.length === 0 ? (
-                    <p className="mt-6 text-zinc-600">Belum ada artikel yang diterbitkan.</p>
+                    <div className="rounded-sm border border-dashed border-zinc-300 bg-paper px-8 py-16 text-center">
+                        <p className="text-lg font-medium text-brand-strong">Belum ada artikel yang diterbitkan.</p>
+                        <p className="mt-2 text-sm text-zinc-600">Silakan kembali lagi nanti.</p>
+                        <Link
+                            href="/"
+                            className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-brand transition hover:gap-2.5"
+                        >
+                            <ArrowLeft className="size-4" aria-hidden />
+                            Kembali ke beranda
+                        </Link>
+                    </div>
                 ) : (
-                    <ul className="mt-8 divide-y divide-zinc-200">
+                    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                         {posts.data.map((post) => (
-                            <li key={post.id} className="py-6">
-                                <Link href={`/posts/${post.slug}`} className="group block">
-                                    <h2 className="text-xl font-semibold text-zinc-900 transition group-hover:text-zinc-600">
-                                        {post.header}
-                                    </h2>
-                                    <p className="mt-2 text-sm text-zinc-600">{post.excerpt}</p>
-                                    <p className="mt-2 text-xs text-zinc-500">
-                                        {post.publisher} · {formatDate(post.published_at)}
-                                    </p>
-                                </Link>
-                            </li>
+                            <PostCard key={post.id} post={post} />
                         ))}
-                    </ul>
+                    </div>
                 )}
 
                 <Pagination links={posts.links} />
             </div>
         </PublicLayout>
     );
-}
-
-function formatDate(value: string | null): string {
-    if (!value) {
-        return '';
-    }
-
-    return new Date(value).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
 }

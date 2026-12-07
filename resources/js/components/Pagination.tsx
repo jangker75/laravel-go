@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 
 import type { PaginationLink } from '@/lib/pagination';
+import { cn } from '@/lib/utils';
 
 export default function Pagination({ links }: { links: PaginationLink[] }) {
     if (links.length <= 3) {
@@ -8,7 +9,7 @@ export default function Pagination({ links }: { links: PaginationLink[] }) {
     }
 
     return (
-        <nav className="mt-8 flex flex-wrap items-center gap-1 text-sm">
+        <nav aria-label="Navigasi halaman" className="mt-12 flex flex-wrap items-center justify-center gap-1.5 text-sm">
             {links.map((link, index) =>
                 link.url === null ? (
                     <span
@@ -20,11 +21,13 @@ export default function Pagination({ links }: { links: PaginationLink[] }) {
                     <Link
                         key={index}
                         href={link.url}
-                        className={
+                        aria-current={link.active ? 'page' : undefined}
+                        className={cn(
+                            'rounded-md px-3 py-1.5 transition',
                             link.active
-                                ? 'rounded-md bg-zinc-900 px-3 py-1.5 text-white'
-                                : 'rounded-md border border-zinc-200 px-3 py-1.5 transition hover:bg-zinc-100'
-                        }
+                                ? 'bg-brand font-medium text-white'
+                                : 'border border-zinc-200 bg-white text-zinc-700 hover:border-brand hover:text-brand',
+                        )}
                         dangerouslySetInnerHTML={{ __html: link.label }}
                     />
                 ),

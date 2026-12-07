@@ -26,7 +26,8 @@ func PostsIndex(r *web.Request) *web.Response {
 	})
 
 	return inertia.Render("Site/Posts/Index", inertia.Props{
-		"posts": posts.WithQueryString(),
+		"settings": values,
+		"posts":    posts.WithQueryString(),
 	})
 }
 
@@ -51,5 +52,10 @@ func Post(r *web.Request) *web.Response {
 
 	head.Merge(r, metadata)
 
-	return inertia.Render("Site/Posts/Show", inertia.Props{"post": post})
+	values, _ := adminsettings.Cached(r)
+
+	return inertia.Render("Site/Posts/Show", inertia.Props{
+		"settings": values,
+		"post":     post,
+	})
 }

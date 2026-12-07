@@ -1,0 +1,120 @@
+name: company-profile
+
+# =============================================================================
+# Stack Komodo — profil perusahaan (Laravel for Go)
+#
+# PostgreSQL TIDAK dibuat oleh stack ini. Stack memakai container PostgreSQL
+# yang sudah berjalan, lewat docker network eksternal `local_net`
+# (lihat pola di my-portfolio/docker-compose.yml).
+#
+#   1. Pastikan network-nya ada:  docker network create local_net
+#   2. Attach container PostgreSQL yang sudah ada ke network itu:
+#         docker network connect local_net <container-postgres>
+#   3. Isi DB_HOST dengan nama container PostgreSQL tersebut (mis. `postgres`),
+#      BUKAN IP host. Nilai default di bawah memakai nama `postgres`.
+#
+# `app` berada di DUA network:
+#   - default   → agar proxy Komodo bisa menjangkau `http://app:8000`
+#   - local_net → agar bisa terhubung ke PostgreSQL eksternal
+# Tanpa `default`, proxy Komodo tidak bisa menjangkau app.
+# =============================================================================
+
+x-app: &app
+  # `image` + `build` = build sekali untuk 4 service, dan tidak pernah pull
+  # dari registry. Kalau Komodo memaksa pull, hapus baris `image:` (Compose
+  # akan membangun image terpisah per service).
+  image: company-profile:${IMAGE_TAG:-latest}
+  build:
+    context: .
+    dockerfile: Dockerfile
+  pull_policy: build
+  environment:
+    APP_NAME: ${APP_NAME:-Company Profile}
+    APP_ENV: production
+    APP_DEBUG: "false"
+    APP_KEY: "${APP_KEY:?APP_KEY wajib diisi, buat dengan: go run . key:generate --show}"
+    APP_URL: ${APP_URL:-http://localhost:8000}
+    TZ: ${TZ:-Asia/Jakarta}
+
+    SERVER_HOST: 0.0.0.0
+    SERVER_PORT: "8000"
+    SERVER_SHUTDOWN_TIMEOUT: "25"
+    SERVER_MAX_CONNECTIONS: ${SERVER_MAX_CONNECTIONS:-2048}
+    APP_BASE_PATH: /app
+
+    LOG_CHANNEL: stderr
+    LOG_LEVEL: ${LOG_LEVEL:-info}
+
+    # Password dengan karakter khusus (@ : / %) harus ditulis URL-encoded.
+    DATABASE_URL: "postgres://${DB_USER:-laravel}:${DB_PASSWORD:-laravel}@${DB_HOST:-postgres}:${DB_PORT:-5432}/${DB_NAME:-laravel_go}?sslmode=${DB_SSLMODE:-disable}"
+
+    SESSION_DRIVER: database
+    SESSION_TABLE: sessions
+    SESSION_LIFETIME: ${SESSION_LIFETIME:-120}
+    SESSION_ENCRYPT: "false"
+
+    CACHE_STORE: database
+    DB_CACHE_TABLE: cache
+
+    QUEUE_CONNECTION: database
+    DB_QUEUE_TABLE: jobs
+    DB_QUEUE_FAILED_TABLE: failed_jobs
+    DB_QUEUE: default
+
+    FILESYSTEM_DISK: local
+    INERTIA_SSR: "false"
+    BCRYPT_ROUNDS: "12"
+    MAIL_MAILER: ${MAIL_MAILER:-log}
+  volumes:
+    - storage:/app/storage
+
+services:
+  app:
+    <<: *app
+    restart: unless-stopped
+    ports:
+      - "0.0.0.0:${APP_PORT:-8000}:8000"
+    stop_grace_period: 30s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - default
+      - local_net
+
+  worker:
+    <<: *app
+    restart: unless-stopped
+    command: ["./app", "queue:work", "--max-time=3600"]
+    stop_grace_period: 30s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - local_net
+
+  scheduler:
+    <<: *app
+    restart: unless-stopped
+    command: ["./app", "schedule:work"]
+    stop_grace_period: 30s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - local_net
+
+  migrate:
+    <<: *app
+    restart: "no"
+    command: ["./app", "migrate", "--force"]
+    networks:
+      - local_net
+
+networks:
+  default:
+  local_net:
+    external: true
+
+volumes:
+  storage:

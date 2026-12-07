@@ -1,7 +1,10 @@
 import { Link } from '@inertiajs/react';
+import { ArrowLeft } from 'lucide-react';
 
+import PageHero from '@/components/site/PageHero';
 import PublicLayout from '@/layouts/PublicLayout';
 import type { SiteSettings } from '@/layouts/PublicLayout';
+import { formatDate } from '@/lib/format';
 
 interface Post {
     id: number;
@@ -20,36 +23,37 @@ interface Props {
 }
 
 export default function PostShow({ settings, post }: Props) {
+    const meta = [post.publisher, formatDate(post.published_at)].filter(Boolean).join(' · ');
+
     return (
         <PublicLayout settings={settings}>
+            <PageHero
+                breadcrumbs={[
+                    { label: 'Beranda', href: '/' },
+                    { label: 'Artikel', href: '/posts' },
+                    { label: post.header },
+                ]}
+                eyebrow={meta}
+                title={post.header}
+                description={post.excerpt ?? undefined}
+                image={post.image}
+            />
+
             <article className="mx-auto max-w-3xl px-6 py-16">
-                <Link href="/posts" className="text-sm text-zinc-500 transition hover:text-zinc-900">
-                    ← Semua artikel
-                </Link>
+                <div className="border-t border-zinc-200 pt-10 leading-loose whitespace-pre-line text-zinc-700">
+                    {post.content}
+                </div>
 
-                <h1 className="mt-4 text-3xl font-semibold tracking-tight text-zinc-900">{post.header}</h1>
-                <p className="mt-2 text-sm text-zinc-500">
-                    {post.publisher} · {formatDate(post.published_at)}
-                </p>
-
-                {post.image && (
-                    <img
-                        src={`/storage/${post.image}`}
-                        alt={post.header}
-                        className="mt-8 w-full rounded-xl border border-zinc-200 object-cover"
-                    />
-                )}
-
-                <div className="mt-8 whitespace-pre-line text-zinc-700">{post.content}</div>
+                <div className="mt-12 border-t border-zinc-200 pt-8">
+                    <Link
+                        href="/posts"
+                        className="inline-flex items-center gap-1.5 text-sm font-medium text-brand transition hover:gap-2.5"
+                    >
+                        <ArrowLeft className="size-4" aria-hidden />
+                        Semua artikel
+                    </Link>
+                </div>
             </article>
         </PublicLayout>
     );
-}
-
-function formatDate(value: string | null): string {
-    if (!value) {
-        return '';
-    }
-
-    return new Date(value).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
 }
